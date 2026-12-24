@@ -1,0 +1,113 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-leadgen}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-leadgen_dev_change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-leadgen}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-leadgen} -d ${POSTGRES_DB:-leadgen}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  gmaps-scraper:
+    image: gosom/google-maps-scraper:latest
+    command: ["-data-folder", "/gmapsdata", "-addr", ":8080"]
+    environment:
+      DISABLE_TELEMETRY: "1"
+    volumes:
+      - gmaps_data:/gmapsdata
+      - gmaps_playwright_cache:/opt
+    shm_size: "2gb"
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-leadgen}:${POSTGRES_PASSWORD:-leadgen_dev_change_me}@postgres:5432/${POSTGRES_DB:-leadgen}
+      REDIS_URL: redis://redis:6379/0
+      GMAPS_SCRAPER_URL: http://gmaps-scraper:8080
+    ports:
+      - "8000:8000"
+    volumes:
+      - geo_data:/app/app/data/geo
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      gmaps-scraper:
+        condition: service_started
+    command: >
+      sh -c "PYTHONPATH=/app python scripts/build_geo_data.py --states-only &&
+             if [ ! -f app/data/geo/places.sqlite ]; then PYTHONPATH=/app python scripts/build_geo_data.py --cities-only || true; fi &&
+             alembic upgrade head &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-leadgen}:${POSTGRES_PASSWORD:-leadgen_dev_change_me}@postgres:5432/${POSTGRES_DB:-leadgen}
+      REDIS_URL: redis://redis:6379/0
+      GMAPS_SCRAPER_URL: http://gmaps-scraper:8080
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      gmaps-scraper:
+        condition: service_started
+    command: celery -A app.worker.celery_app worker --loglevel=info --concurrency=4
+
+  beat:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-leadgen}:${POSTGRES_PASSWORD:-leadgen_dev_change_me}@postgres:5432/${POSTGRES_DB:-leadgen}
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+    command: celery -A app.worker.celery_app beat --loglevel=info
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ""
+    ports:
+      - "3001:80"
+    depends_on:
+      - api
+
+volumes:
+  postgres_data:
+  geo_data:
+  gmaps_data:
+  gmaps_playwright_cache:

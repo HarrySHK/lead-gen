@@ -1,0 +1,14 @@
+---
+description: Strict React JavaScript rules (no TypeScript)
+globs: frontend/**/*
+alwaysApply: false
+---
+
+# Frontend (JS only)
+
+- Use `.jsx` for components, `.js` for utilities/hooks/api.
+- Do **not** create `.ts`, `.tsx`, `tsconfig.json`, or TypeScript ESLint parsers.
+- Do **not** use TypeScript syntax (`as`, interfaces, enums, `satisfies`).
+- Use `frontend/src/api/client.js` for all HTTP; no inline duplicate fetch wrappers.
+- Prefer `const`, strict equality (`===`), no `var`, no unused variables.
+- `npm run lint` must pass with **zero warnings**.

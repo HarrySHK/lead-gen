@@ -1,0 +1,14 @@
+---
+description: Strict FastAPI and Python standards
+globs: backend/**/*
+alwaysApply: false
+---
+
+# Backend (Python 3.12+)
+
+- FastAPI: use `lifespan`, not `@app.on_event("startup")`.
+- SQLAlchemy 2.0: `Mapped`, `mapped_column`, Alembic for schema changes.
+- Config: `pydantic-settings` in `app/core/config.py`.
+- Avoid bare `except:`; catch specific exceptions or log and re-raise.
+- New routes under `app/api/v1/`; business logic in `app/services/`.
+- Run `ruff check backend/app backend/alembic` before completing changes.

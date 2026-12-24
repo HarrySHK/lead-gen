@@ -1,0 +1,15 @@
+---
+description: Core strict standards for the lead generation tool
+alwaysApply: true
+---
+
+# Lead Generation Tool — strict standards
+
+- **No deprecated libraries or APIs.** Use FastAPI `lifespan`, SQLAlchemy 2.0, psycopg3, React 18 createRoot. Follow `docs/DEPENDENCY_POLICY.md` for ESLint and pinned deps.
+- **Frontend: JavaScript only** (`frontend/src/**/*.js`, `**/*.jsx`). Never add TypeScript, `.tsx`, or `as` type assertions.
+- **Lint must pass with zero warnings:** `ruff check`, `ruff format --check`, `npm run lint` (`--max-warnings 0`).
+- **No duplicate code:** one API client (`frontend/src/api/client.js`); backend logic in `services/`, not copied in routes.
+- **Pin dependencies** in `requirements.txt` / exact npm versions; avoid `*` or unbounded ranges in production deps.
+- **Minimal diff:** only change what the task requires; match existing patterns in the repo.
+
+Before finishing a task, run `scripts/check.ps1` or equivalent CI commands when code changed.

@@ -1,0 +1,26 @@
+# Optional: live-reload bind mounts (Linux/macOS or WSL project path).
+# Windows Docker Desktop often fails on host binds with:
+#   mkdir /run/desktop/mnt/host/c: file exists
+#
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+
+services:
+  api:
+    volumes:
+      - ./backend/app:/app/app
+      - ./backend/scripts:/app/scripts
+      - geo_data:/app/app/data/geo
+    command: >
+      sh -c "PYTHONPATH=/app python scripts/build_geo_data.py --states-only &&
+             if [ ! -f app/data/geo/places.sqlite ]; then PYTHONPATH=/app python scripts/build_geo_data.py --cities-only || true; fi &&
+             alembic upgrade head &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+
+  worker:
+    volumes:
+      - ./backend/app:/app/app
+
+  beat:
+    volumes:
+      - ./backend/app:/app/app

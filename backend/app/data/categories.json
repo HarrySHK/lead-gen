@@ -1,0 +1,12 @@
+[
+  { "id": "spa", "label": "Spa", "query_suffix": "spa" },
+  { "id": "dental", "label": "Dental clinic", "query_suffix": "dental clinic" },
+  { "id": "hotel", "label": "Hotel", "query_suffix": "hotel" },
+  { "id": "restaurant", "label": "Restaurant", "query_suffix": "restaurant" },
+  { "id": "hospital", "label": "Hospital", "query_suffix": "hospital" },
+  { "id": "gym", "label": "Gym", "query_suffix": "gym" },
+  { "id": "salon", "label": "Hair salon", "query_suffix": "hair salon" },
+  { "id": "lawyer", "label": "Law firm", "query_suffix": "law firm" },
+  { "id": "real_estate", "label": "Real estate agency", "query_suffix": "real estate agency" },
+  { "id": "pharmacy", "label": "Pharmacy", "query_suffix": "pharmacy" }
+]
